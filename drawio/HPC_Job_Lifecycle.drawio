@@ -1,0 +1,85 @@
+<mxfile host="app.diagrams.net" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36" version="29.3.6">
+  <diagram name="Page-1" id="Xrc_lymyU-S29uHqRcGP">
+    <mxGraphModel dx="1678" dy="954" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="TflQgU6sqtk6tZyqo6qx-1" edge="1" parent="1" source="TflQgU6sqtk6tZyqo6qx-2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" target="TflQgU6sqtk6tZyqo6qx-4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="TflQgU6sqtk6tZyqo6qx-2" parent="1" style="rounded=1;fillColor=#1b9e77;fontColor=#ffffff;strokeColor=#0b5d4b;fontSize=14;" value="Write Slurm Job Script" vertex="1">
+          <mxGeometry height="70" width="180" x="650" y="290" as="geometry" />
+        </mxCell>
+        <mxCell id="TflQgU6sqtk6tZyqo6qx-3" edge="1" parent="1" source="TflQgU6sqtk6tZyqo6qx-4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" target="TflQgU6sqtk6tZyqo6qx-8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="TflQgU6sqtk6tZyqo6qx-4" parent="1" style="rounded=1;fillColor=#fde0c5;strokeColor=#c28e5c;fontSize=14;" value="Submit slurm job &#xa;via sbatch/srun/salloc" vertex="1">
+          <mxGeometry height="70" width="200" x="640" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="TflQgU6sqtk6tZyqo6qx-5" edge="1" parent="1" source="TflQgU6sqtk6tZyqo6qx-8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.25;entryY=0;entryDx=0;entryDy=0;" target="TflQgU6sqtk6tZyqo6qx-19">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="TflQgU6sqtk6tZyqo6qx-6" edge="1" parent="1" source="TflQgU6sqtk6tZyqo6qx-8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" target="TflQgU6sqtk6tZyqo6qx-10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="TflQgU6sqtk6tZyqo6qx-7" edge="1" parent="1" source="TflQgU6sqtk6tZyqo6qx-8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.75;entryY=0;entryDx=0;entryDy=0;" target="TflQgU6sqtk6tZyqo6qx-22">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="TflQgU6sqtk6tZyqo6qx-8" parent="1" style="rounded=1;fillColor=#c6dbef;strokeColor=#6baed6;fontSize=14;" value="Job Queued" vertex="1">
+          <mxGeometry height="70" width="200" x="640" y="510" as="geometry" />
+        </mxCell>
+        <mxCell id="TflQgU6sqtk6tZyqo6qx-9" edge="1" parent="1" source="TflQgU6sqtk6tZyqo6qx-10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="TflQgU6sqtk6tZyqo6qx-14">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="TflQgU6sqtk6tZyqo6qx-10" parent="1" style="rounded=1;fillColor=#eeeeee;strokeColor=#999999;fontSize=12;" value="Allocated Job ID" vertex="1">
+          <mxGeometry height="45" width="140" x="670" y="625" as="geometry" />
+        </mxCell>
+        <mxCell id="TflQgU6sqtk6tZyqo6qx-11" edge="1" parent="1" source="TflQgU6sqtk6tZyqo6qx-14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.25;entryY=1;entryDx=0;entryDy=0;" target="TflQgU6sqtk6tZyqo6qx-19">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="TflQgU6sqtk6tZyqo6qx-12" edge="1" parent="1" source="TflQgU6sqtk6tZyqo6qx-14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="TflQgU6sqtk6tZyqo6qx-16">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="TflQgU6sqtk6tZyqo6qx-13" edge="1" parent="1" source="TflQgU6sqtk6tZyqo6qx-14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.75;entryY=1;entryDx=0;entryDy=0;" target="TflQgU6sqtk6tZyqo6qx-22">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="TflQgU6sqtk6tZyqo6qx-14" parent="1" style="rounded=1;fillColor=#c6dbef;strokeColor=#6baed6;fontSize=14;" value="Job Executes" vertex="1">
+          <mxGeometry height="70" width="200" x="640" y="730" as="geometry" />
+        </mxCell>
+        <mxCell id="TflQgU6sqtk6tZyqo6qx-15" edge="1" parent="1" source="TflQgU6sqtk6tZyqo6qx-16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="TflQgU6sqtk6tZyqo6qx-17">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="TflQgU6sqtk6tZyqo6qx-16" parent="1" style="rounded=1;fillColor=#c6dbef;strokeColor=#6baed6;fontSize=14;" value="Job Finished" vertex="1">
+          <mxGeometry height="70" width="200" x="640" y="840" as="geometry" />
+        </mxCell>
+        <mxCell id="TflQgU6sqtk6tZyqo6qx-17" parent="1" style="rounded=1;fillColor=#f7f7f7;strokeColor=#999999;fontSize=13;" value="Output Files (&amp; Errors)" vertex="1">
+          <mxGeometry height="60" width="240" x="620" y="950" as="geometry" />
+        </mxCell>
+        <mxCell id="TflQgU6sqtk6tZyqo6qx-18" edge="1" parent="1" source="TflQgU6sqtk6tZyqo6qx-19" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" target="TflQgU6sqtk6tZyqo6qx-20">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="TflQgU6sqtk6tZyqo6qx-19" parent="1" style="rounded=1;fillColor=#fde0c5;strokeColor=#c28e5c;fontSize=14;" value="Job Status Command" vertex="1">
+          <mxGeometry height="60" width="220" x="920" y="629.5" as="geometry" />
+        </mxCell>
+        <mxCell id="TflQgU6sqtk6tZyqo6qx-20" parent="1" style="rounded=1;fillColor=#2c7fb8;fontColor=#ffffff;fontSize=12;" value="squeue" vertex="1">
+          <mxGeometry height="40" width="150" x="956" y="810" as="geometry" />
+        </mxCell>
+        <mxCell id="TflQgU6sqtk6tZyqo6qx-21" edge="1" parent="1" source="TflQgU6sqtk6tZyqo6qx-22" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="TflQgU6sqtk6tZyqo6qx-23">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="TflQgU6sqtk6tZyqo6qx-22" parent="1" style="rounded=1;fillColor=#fde0c5;strokeColor=#c28e5c;fontSize=14;" value="Job Cancel Command" vertex="1">
+          <mxGeometry height="60" width="220" x="340" y="625" as="geometry" />
+        </mxCell>
+        <mxCell id="TflQgU6sqtk6tZyqo6qx-23" parent="1" style="rounded=1;fillColor=#2c7fb8;fontColor=#ffffff;fontSize=12;" value="scancel &lt;jobid&gt;" vertex="1">
+          <mxGeometry height="40" width="140" x="380" y="810" as="geometry" />
+        </mxCell>
+        <mxCell id="TflQgU6sqtk6tZyqo6qx-24" edge="1" parent="1" source="TflQgU6sqtk6tZyqo6qx-25" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" target="TflQgU6sqtk6tZyqo6qx-2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="TflQgU6sqtk6tZyqo6qx-25" parent="1" style="rounded=1;fillColor=#1b9e77;fontColor=#ffffff;strokeColor=#0b5d4b;fontSize=14;" value="Write Application" vertex="1">
+          <mxGeometry height="70" width="180" x="650" y="180" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

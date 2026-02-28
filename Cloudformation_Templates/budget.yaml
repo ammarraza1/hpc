@@ -1,0 +1,43 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Milestone 0 - Daily cost budget with email alerts.
+
+Parameters:
+  ProjectName:
+    Type: String
+    Default: pcs-etl
+  DailyBudgetUSD:
+    Type: Number
+    Default: 40
+    MinValue: 1
+  AlertEmail:
+    Type: String
+    Description: Email to receive budget notifications.
+
+Resources:
+  DailyBudget:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetName: !Sub "${ProjectName}-daily"
+        BudgetLimit:
+          Amount: !Ref DailyBudgetUSD
+          Unit: USD
+        TimeUnit: DAILY
+        BudgetType: COST
+      NotificationsWithSubscribers:
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            ThresholdType: PERCENTAGE
+            Threshold: 80
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref AlertEmail
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            ThresholdType: PERCENTAGE
+            Threshold: 100
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref AlertEmail

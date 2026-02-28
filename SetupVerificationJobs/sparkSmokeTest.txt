@@ -1,0 +1,28 @@
+17. Spark smoke test
+cat > smoke_spark.slurm <<'EOF'
+#!/bin/bash
+#SBATCH -J smoke-spark
+#SBATCH -N 1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=16G
+#SBATCH -t 00:10:00
+#SBATCH -o logs/%x.%j.out
+#SBATCH -e logs/%x.%j.err
+
+module purge || true
+module load spark || true
+module load java || true
+
+python - << 'PY'
+from pyspark.sql import SparkSession
+spark = (SparkSession.builder
+         .appName("smoke")
+         .master("local[8]")
+         .getOrCreate())
+df = spark.range(0, 10_000_00)
+print("count=", df.count())
+spark.stop()
+PY
+EOF
+
+sbatch smoke_spark.slurm

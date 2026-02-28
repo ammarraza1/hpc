@@ -1,0 +1,15 @@
+12. Parallel CPU burn (single node, multiple cores)
+sbatch -p pcs-etl-queue \
+  --cpus-per-task=4 \
+  -o /mnt/fsx/slurm/output/cpuburn.%j.out \
+  -e /mnt/fsx/slurm/output/cpuburn.%j.err \
+  --wrap="
+    echo '=== CPU BURN ===';
+    echo 'Host:' \$(hostname);
+    echo 'Allocated CPUs:' \$SLURM_CPUS_PER_TASK;
+    for i in \$(seq 1 \$SLURM_CPUS_PER_TASK); do
+      (echo \"Worker \$i start\"; yes > /dev/null & sleep 10; kill \$!) &
+    done
+    wait
+    echo 'Done'
+  "

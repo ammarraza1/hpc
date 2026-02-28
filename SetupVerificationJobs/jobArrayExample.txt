@@ -1,0 +1,30 @@
+16. Job array example (very common in HPC)
+cat > array_demo.sbatch <<'EOF'
+#!/bin/bash
+#SBATCH -J array_demo
+#SBATCH -p pcs-etl-queue
+#SBATCH -N 1
+#SBATCH -n 1
+#SBATCH --array=1-10
+#SBATCH -t 00:02:00
+#SBATCH -o /mnt/fsx/slurm/output/array_demo.%A_%a.out
+#SBATCH -e /mnt/fsx/slurm/output/array_demo.%A_%a.err
+
+set -euxo pipefail
+
+echo "Master JobID: $SLURM_ARRAY_JOB_ID"
+echo "Task ID:      $SLURM_ARRAY_TASK_ID"
+echo "Host:         $(hostname)"
+echo "Date:         $(date)"
+
+# Simulate per-task work
+sleep $((SLURM_ARRAY_TASK_ID % 5 + 1))
+
+# Write a per-task result file on shared storage
+RESULT_DIR=/mnt/fsx/slurm/output/array_results_${SLURM_ARRAY_JOB_ID}
+mkdir -p "$RESULT_DIR"
+echo "result for task ${SLURM_ARRAY_TASK_ID} from $(hostname) at $(date)" > "${RESULT_DIR}/task_${SLURM_ARRAY_TASK_ID}.txt"
+echo "Wrote ${RESULT_DIR}/task_${SLURM_ARRAY_TASK_ID}.txt"
+EOF
+
+sbatch array_demo.sbatch

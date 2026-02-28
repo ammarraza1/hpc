@@ -1,0 +1,13 @@
+13. Multi-node fan-out (simple MPI-like pattern without MPI)
+sbatch -p pcs-etl-queue \
+  -N 2 \
+  --ntasks-per-node=1 \
+  -o /mnt/fsx/slurm/output/multinode.%j.out \
+  -e /mnt/fsx/slurm/output/multinode.%j.err \
+  --wrap="
+    echo '=== MULTI-NODE TEST ===';
+    echo 'Job ID:' \$SLURM_JOB_ID;
+    echo 'Node list:' \$SLURM_NODELIST;
+    srun -p hostname;
+    srun -p date;
+  "

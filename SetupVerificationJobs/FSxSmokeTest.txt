@@ -1,0 +1,23 @@
+14. Write the pipeline code to FSx (generator + ETL)
+mkdir -p /mnt/fsx/hpc-pipeline/src
+mkdir -p /mnt/fsx/hpc-pipeline/{raw,curated,benchmarks,logs}
+
+19. FSx smoke test
+cat > smoke_fsx.slurm <<'EOF'
+#!/bin/bash
+#SBATCH -J smoke-fsx
+#SBATCH -N 1
+#SBATCH --cpus-per-task=2
+#SBATCH -t 00:05:00
+#SBATCH -o /mnt/fsx/hpc-pipeline/logs/%x.%j.out
+#SBATCH -e /mnt/fsx/hpc-pipeline/logs/%x.%j.err
+
+set -euo pipefail
+
+BASE=/mnt/fsx/hpc-pipeline/smoke
+mkdir -p $BASE
+dd if=/dev/zero of=$BASE/test.bin bs=64M count=16 oflag=direct
+sync
+dd if=$BASE/test.bin of=/dev/null bs=64M iflag=direct
+ls -lh $BASE/test.bin
+EOF

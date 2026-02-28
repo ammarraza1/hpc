@@ -1,0 +1,13 @@
+11. CPU + environment sanity check (single node)
+sbatch -p pcs-etl-queue \
+  -o /mnt/fsx/slurm/output/envcheck.%j.out \
+  -e /mnt/fsx/slurm/output/envcheck.%j.err \
+  --wrap="
+    echo '=== BASIC ENV CHECK ===';
+    hostname;
+    date;
+    echo 'User:' \$(whoami);
+    echo 'CWD:' \$(pwd);
+    echo 'CPUs visible:'; nproc;
+    echo 'CPU details:'; lscpu | egrep 'CPU\\(s\\)|Socket|Core|Thread';
+  "

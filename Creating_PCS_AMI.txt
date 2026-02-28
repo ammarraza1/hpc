@@ -1,0 +1,96 @@
+vanilla_base_image_id: ami-068c0051b15cdb816
+
+1. Install the AWS PCS agent (required)
+REGION=us-east-1
+cd /tmp
+curl -O https://aws-pcs-repo-${REGION}.s3.${REGION}.amazonaws.com/aws-pcs-agent/aws-pcs-agent-v1-latest.tar.gz
+tar -xf aws-pcs-agent-v1-latest.tar.gz
+cd aws-pcs-agent
+sudo ./installer.sh
+
+2. Install the AWS-provided Slurm client
+cd ..
+curl -O https://aws-pcs-repo-${REGION}.s3.${REGION}.amazonaws.com/aws-pcs-slurm/aws-pcs-slurm-25.05-installer-latest.tar.gz
+tar -xf aws-pcs-slurm-25.05-installer-latest.tar.gz
+cd aws-pcs-slurm-25.05-installer
+sudo ./installer.sh -y
+
+3. Install login utilities bundle
+cd ~
+nano pcs-multi-cluster-login-configure.sh
+chmod +x pcs-multi-cluster-login-configure.sh
+
+4. Create slurm group and user
+getent group slurm || sudo groupadd --system slurm
+getent passwd slurm || sudo useradd --system --gid slurm --home /var/lib/slurm --shell /sbin/nologin slurm
+
+SLURM_INSTALL_PATH="/opt/aws/pcs/scheduler/slurm-${SLURM_VERSION}"
+export ALTERNATE_SECRET_RETRIEVAL=true
+
+5. Install MUNGE
+sudo yum install -y munge munge-libs munge-devel
+getent passwd munge || sudo useradd -r -s /sbin/nologin munge
+sudo mkdir -p /etc/munge /var/lib/munge /var/log/munge /run/munge
+sudo chown -R munge:munge /etc/munge /var/lib/munge /var/log/munge /run/munge
+sudo chmod 0700 /etc/munge
+sudo chmod 0711 /var/lib/munge
+sudo chmod 0755 /var/log/munge
+
+5.1 Create MUNGE keys
+sudo dd if=/dev/urandom of=/etc/munge/munge.key bs=1 count=1024 status=none
+sudo chown munge:munge /etc/munge/munge.key
+sudo chmod 0400 /etc/munge/munge.key
+
+5.2 Activate and verify MUNGE
+sudo systemctl enable munge
+rpm -q munge munge-libs
+
+6. Install OpenMPI
+sudo yum install -y \
+  openmpi \
+  openmpi-devel \
+  pmix \
+  pmix-devel \
+  hwloc \
+  hwloc-devel \
+  libevent
+
+6.1 Make OpenMPI available system-wide
+sudo tee /etc/profile.d/openmpi.sh >/dev/null <<'EOF'
+export PATH=/usr/lib64/openmpi/bin:$PATH
+export LD_LIBRARY_PATH=/usr/lib64/openmpi/lib:$LD_LIBRARY_PATH
+EOF
+
+sudo tee /etc/environment >/dev/null <<'EOF'
+PATH=/usr/lib64/openmpi/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+LD_LIBRARY_PATH=/usr/lib64/openmpi/lib
+EOF
+
+6.2 Verify OpenMPI + PMIx
+which mpirun
+mpirun --version
+
+which ompi_info
+ompi_info | head -n 5
+
+ldd $(which mpirun) | grep pmix || true
+
+
+7. Before Image creation:
+sudo systemctl stop slurmd
+sudo systemctl disable slurmd
+sudo rm -rf /var/lib/slurm/*
+sudo rm -rf /var/log/slurm/*
+sudo rm -rf /etc/slurm/*
+sudo systemctl stop munge
+
+sudo yum clean all || sudo dnf clean all
+sudo rm -rf /tmp/* /var/tmp/*
+sudo cloud-init clean --logs
+
+7.1 Final verification (must pass)
+ps -ef | egrep '[s]lurmd|[s]lurmctld' || echo "OK: no Slurm daemons"
+systemctl list-unit-files | egrep 'slurm|slurmd|slurmctld'
+ls /etc/slurm 2>/dev/null || echo "/etc/slurm clean"
+systemctl status slurmd --no-pager || true
+systemctl is-enabled slurmd || true

@@ -1,0 +1,73 @@
+14. Minimal MPI job (OpenMPI)
+cat > mpi_hello.sbatch <<'EOF'
+#!/bin/bash
+#SBATCH -J mpi_hello
+#SBATCH -p pcs-etl-queue
+#SBATCH -N 2
+#SBATCH --ntasks-per-node=2
+#SBATCH -o /mnt/fsx/slurm/output/mpi_hello.%j.out
+#SBATCH -e /mnt/fsx/slurm/output/mpi_hello.%j.err
+#SBATCH -t 00:05:00
+
+set -euxo pipefail
+
+echo "=== SLURM ALLOCATION ==="
+echo "Nodes: $SLURM_JOB_NODELIST"
+echo "Tasks: $SLURM_NTASKS"
+echo "Tasks/Node: ${SLURM_NTASKS_PER_NODE:-unset}"
+echo "Date: $(date)"
+
+echo "=== MPI TEST ==="
+which mpirun
+mpirun --version | head -n 2
+
+# Use srun as the launcher when possible (Slurm-integrated)
+srun --mpi=pmix -n $SLURM_NTASKS hostname
+EOF
+
+sbatch mpi_hello.sbatch
+
+18. MPI smoke test
+cat > smoke_mpi.slurm <<'EOF'
+#!/bin/bash
+#SBATCH -J smoke-mpi
+#SBATCH -N 2
+#SBATCH --ntasks-per-node=4
+#SBATCH -t 00:05:00
+#SBATCH -o /mnt/fsx/hpc-pipeline/logs/%x.%j.out
+#SBATCH -e /mnt/fsx/hpc-pipeline/logs/%x.%j.err
+
+set -euo pipefail
+
+echo "JOB: $SLURM_JOB_ID"
+echo "NODES: $SLURM_JOB_NODELIST"
+EOF
+
+srun hostname
+
+# Each task prints its proc id and host
+srun -n $SLURM_NTASKS bash -c 'echo "task=$SLURM_PROCID host=$(hostname)"'
+
+sbatch smoke_mpi.slurm
+
+18.1 Another MPI smoke test
+cat > smoke_mpi_1.slurm <<'EOF'
+#!/bin/bash
+#SBATCH -J smoke-mpi
+#SBATCH -N 2
+#SBATCH --ntasks-per-node=4
+#SBATCH -t 00:05:00
+#SBATCH -o logs/%x.%j.out
+#SBATCH -e logs/%x.%j.err
+
+module purge || true
+module load openmpi || true
+
+echo "Nodes: $SLURM_JOB_NODELIST"
+srun hostname
+
+# Simple: each task prints rank-like identity
+srun -n $SLURM_NTASKS bash -c 'echo "TASK=$SLURM_PROCID HOST=$(hostname)"'
+EOF
+
+sbatch smoke_mpi_1.slurm

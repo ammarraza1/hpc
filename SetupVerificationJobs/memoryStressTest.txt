@@ -1,0 +1,39 @@
+15. Memory stress test (controlled allocation)
+cat > mem_stress.sbatch <<'EOF'
+#!/bin/bash
+#SBATCH -J mem_stress
+#SBATCH -p pcs-etl-queue
+#SBATCH -N 1
+#SBATCH -n 1
+#SBATCH --mem=8G
+#SBATCH -t 00:05:00
+#SBATCH -o /mnt/fsx/slurm/output/mem_stress.%j.out
+#SBATCH -e /mnt/fsx/slurm/output/mem_stress.%j.err
+
+set -euxo pipefail
+
+echo "Host: $(hostname)"
+echo "Date: $(date)"
+echo "Requested mem: 8G"
+free -h
+
+python3 - <<'PY'
+import time
+# Allocate ~6.5 GiB to stay below the 8G request (avoid immediate OOM)
+gib = 1024**3
+size = int(6.5 * gib)
+print(f"Allocating {size/gib:.2f} GiB ...")
+b = bytearray(size)
+# Touch pages so memory is committed
+step = 4096
+for i in range(0, len(b), step):
+    b[i] = 1
+print("Memory committed. Holding for 60 seconds...")
+time.sleep(60)
+print("Done.")
+PY
+
+free -h
+EOF
+
+sbatch mem_stress.sbatch

@@ -1,0 +1,341 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Milestone 1 - AWS PCS cluster with FSx for Lustre, compute node group, and a default queue.
+
+Parameters:
+  ProjectName:
+    Type: String
+    Default: pcs-etl
+
+  VpcCidr:
+    Type: String
+    Default: 10.20.0.0/16
+
+  ClusterSize:
+    Type: String
+    AllowedValues: [SMALL, MEDIUM, LARGE]
+    Default: SMALL
+
+  SlurmVersion:
+    Type: String
+    AllowedValues: ["23.11", "24.05", "24.11", "25.05"]
+    Default: "25.05"
+
+  CngMinSize:
+    Type: Number
+    Default: 0
+
+  CngMaxSize:
+    Type: Number
+    Default: 9
+
+  InstanceType:
+    Type: String
+    Default: c7i.4xlarge
+
+  PurchaseOption:
+    Type: String
+    AllowedValues: [ONDEMAND, CAPACITY_BLOCK]
+    Default: ONDEMAND
+
+  FsxStorageCapacityGiB:
+    Type: Number
+    Default: 1200
+
+  FsxDeploymentType:
+    Type: String
+    AllowedValues: [PERSISTENT_2]
+    Default: PERSISTENT_2
+
+  FsxThroughputPerTiB:
+    Type: Number
+    AllowedValues: [125, 250, 500, 1000]
+    Default: 250
+
+  AmiId:
+    Type: AWS::EC2::Image::Id
+    Default: ami-071fe5b4efef79c41
+    Description: AMI ID for compute/login nodes (PCS sample AMI, etc.)
+
+Conditions:
+  IsPersistent2: !Equals [ !Ref FsxDeploymentType, PERSISTENT_2 ]
+
+Resources:
+  # ---------------------------
+  # Security Groups
+  # ---------------------------
+  PcsControlPlaneSg:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: PCS control-plane ENI SG (ingress from VPC, egress all)
+      VpcId: !ImportValue
+        Fn::Sub: "${ProjectName}:VpcId"
+      SecurityGroupIngress:
+        - IpProtocol: -1
+          CidrIp: !Ref VpcCidr
+      SecurityGroupEgress:
+        - IpProtocol: -1
+          CidrIp: 0.0.0.0/0
+      Tags:
+        - Key: Name
+          Value: !Sub "${ProjectName}-pcs-controlplane-sg"
+
+  ComputeSg:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: PCS login/compute nodes SG (intra-VPC)
+      VpcId: !ImportValue
+        Fn::Sub: "${ProjectName}:VpcId"
+      SecurityGroupIngress:
+        - IpProtocol: -1
+          CidrIp: !Ref VpcCidr
+      SecurityGroupEgress:
+        - IpProtocol: -1
+          CidrIp: 0.0.0.0/0
+      Tags:
+        - Key: Name
+          Value: !Sub "${ProjectName}-compute-sg"
+
+  FsxSg:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: FSx for Lustre SG (allow Lustre ports from PCS nodes + self)
+      VpcId: !ImportValue
+        Fn::Sub: "${ProjectName}:VpcId"
+      SecurityGroupIngress:
+        - IpProtocol: -1
+          CidrIp: !Ref VpcCidr
+      SecurityGroupEgress:
+        - IpProtocol: -1
+          CidrIp: 0.0.0.0/0
+      Tags:
+        - Key: Name
+          Value: !Sub "${ProjectName}-fsx-sg"
+
+  FsxSgSelf988:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref FsxSg
+      IpProtocol: tcp
+      FromPort: 988
+      ToPort: 988
+      SourceSecurityGroupId: !Ref FsxSg
+
+  FsxSgSelf10181023:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref FsxSg
+      IpProtocol: tcp
+      FromPort: 1018
+      ToPort: 1023
+      SourceSecurityGroupId: !Ref FsxSg
+
+  # ---------------------------
+  # FSx for Lustre + DRA
+  # ---------------------------
+  FsxLustre:
+    Type: AWS::FSx::FileSystem
+    DependsOn:
+      - FsxSgSelf988
+      - FsxSgSelf10181023
+    Properties:
+      FileSystemType: LUSTRE
+      StorageCapacity: !Ref FsxStorageCapacityGiB
+      SecurityGroupIds:
+        - !Ref FsxSg
+      SubnetIds:
+        - !Select [0, !Split [",", !ImportValue { "Fn::Sub": "${ProjectName}:PrivateSubnetIds" } ] ]
+      LustreConfiguration:
+        DeploymentType: !Ref FsxDeploymentType
+        PerUnitStorageThroughput: !If
+          - IsPersistent2
+          - !Ref FsxThroughputPerTiB
+          - !Ref "AWS::NoValue"
+      Tags:
+        - Key: Name
+          Value: !Sub "${ProjectName}-fsx-lustre"
+
+  FsxDraToS3:
+    Type: AWS::FSx::DataRepositoryAssociation
+    DependsOn: FsxLustre
+    Properties:
+      FileSystemId: !Ref FsxLustre
+      FileSystemPath: "/"
+      DataRepositoryPath: !Sub
+        - "s3://${BucketName}/"
+        - BucketName: !ImportValue
+            Fn::Sub: "${ProjectName}:FsxBackupBucket"
+      BatchImportMetaDataOnCreate: true
+      S3:
+        AutoImportPolicy:
+          Events: [NEW, CHANGED, DELETED]
+        AutoExportPolicy:
+          Events: [NEW, CHANGED, DELETED]
+
+  # ---------------------------
+  # Launch Templates (minimal wrapper)
+  # ---------------------------
+  ComputeLaunchTemplate:
+    Type: AWS::EC2::LaunchTemplate
+    Properties:
+      LaunchTemplateName: !Sub "${ProjectName}-pcs-compute-lt"
+      LaunchTemplateData:
+        ImageId: !Ref AmiId
+        SecurityGroupIds:
+          - !Ref ComputeSg
+        UserData:
+          Fn::Base64:
+            Fn::Sub:
+              - |
+                Content-Type: multipart/mixed; boundary="==BOUNDARY=="
+                MIME-Version: 1.0
+
+                --==BOUNDARY==
+                Content-Type: text/x-shellscript; charset="us-ascii"
+                MIME-Version: 1.0
+                Content-Transfer-Encoding: 7bit
+
+                #!/bin/bash
+                set -euxo pipefail
+
+                exec > >(tee -a /var/log/pcs-user-bootstrap.log) 2>&1
+                echo "=== LT user-data wrapper START $(date -u) ==="
+
+                aws s3 cp "s3://${BootstrapBucketName}/${BootstrapScriptKey}" /usr/local/bin/pcs-node-bootstrap.sh
+                chmod 0755 /usr/local/bin/pcs-node-bootstrap.sh
+
+                /usr/local/bin/pcs-node-bootstrap.sh "${FsxDns}" "${FsxMount}" "4.0.1"
+
+                echo "=== LT user-data wrapper END $(date -u) ==="
+
+                --==BOUNDARY==--
+              - BootstrapBucketName: !ImportValue
+                  Fn::Sub: "${ProjectName}:BootstrapBucketName"
+                BootstrapScriptKey: !ImportValue
+                  Fn::Sub: "${ProjectName}:BootstrapKey"
+                FsxDns: !GetAtt FsxLustre.DNSName
+                FsxMount: !GetAtt FsxLustre.LustreMountName
+
+
+  LoginLaunchTemplate:
+    Type: AWS::EC2::LaunchTemplate
+    Properties:
+      LaunchTemplateName: !Sub "${ProjectName}-pcs-login-lt"
+      LaunchTemplateData:
+        ImageId: !Ref AmiId
+        SecurityGroupIds:
+          - !Ref ComputeSg
+        UserData:
+          Fn::Base64:
+            Fn::Sub:
+              - |
+                Content-Type: multipart/mixed; boundary="==BOUNDARY=="
+                MIME-Version: 1.0
+
+                --==BOUNDARY==
+                Content-Type: text/x-shellscript; charset="us-ascii"
+                MIME-Version: 1.0
+                Content-Transfer-Encoding: 7bit
+
+                #!/bin/bash
+                set -euxo pipefail
+
+                exec > >(tee -a /var/log/pcs-user-bootstrap.log) 2>&1
+                echo "=== LT user-data wrapper START $(date -u) ==="
+
+                aws s3 cp "s3://${BootstrapBucketName}/${BootstrapScriptKey}" /usr/local/bin/pcs-node-bootstrap.sh
+                chmod 0755 /usr/local/bin/pcs-node-bootstrap.sh
+
+                /usr/local/bin/pcs-node-bootstrap.sh "${FsxDns}" "${FsxMount}" "4.0.1"
+
+                echo "=== LT user-data wrapper END $(date -u) ==="
+
+                --==BOUNDARY==--
+              - BootstrapBucketName: !ImportValue
+                  Fn::Sub: "${ProjectName}:BootstrapBucketName"
+                BootstrapScriptKey: !ImportValue
+                  Fn::Sub: "${ProjectName}:BootstrapKey"
+                FsxDns: !GetAtt FsxLustre.DNSName
+                FsxMount: !GetAtt FsxLustre.LustreMountName
+
+
+  # ---------------------------
+  # PCS Cluster
+  # ---------------------------
+  PcsCluster:
+    Type: AWS::PCS::Cluster
+    Properties:
+      Name: !Sub "${ProjectName}-cluster"
+      Size: !Ref ClusterSize
+      Scheduler:
+        Type: SLURM
+        Version: !Ref SlurmVersion
+      Networking:
+        SubnetIds:
+          - !Select [0, !Split [",", !ImportValue { "Fn::Sub": "${ProjectName}:PrivateSubnetIds" } ] ]
+        SecurityGroupIds:
+          - !Ref PcsControlPlaneSg
+      SlurmConfiguration:
+        ScaleDownIdleTimeInSeconds: 600
+
+  # ---------------------------
+  # Login Node Group
+  # ---------------------------
+  LoginNodeGroup:
+    Type: AWS::PCS::ComputeNodeGroup
+    Properties:
+      ClusterId: !GetAtt PcsCluster.Id
+      Name: !Sub "${ProjectName}-login"
+      IamInstanceProfileArn: !ImportValue
+        Fn::Sub: "${ProjectName}:InstanceProfileArn"
+      CustomLaunchTemplate:
+        TemplateId: !Ref LoginLaunchTemplate
+        Version: !GetAtt LoginLaunchTemplate.LatestVersionNumber
+      SubnetIds:
+        - !Select [0, !Split [",", !ImportValue { "Fn::Sub": "${ProjectName}:PrivateSubnetIds" } ] ]
+      InstanceConfigs:
+        - InstanceType: m7i.large
+      PurchaseOption: ONDEMAND
+      ScalingConfiguration:
+        MinInstanceCount: 1
+        MaxInstanceCount: 1
+
+  # ---------------------------
+  # Compute Node Group
+  # ---------------------------
+  ComputeNodeGroup:
+    Type: AWS::PCS::ComputeNodeGroup
+    Properties:
+      ClusterId: !GetAtt PcsCluster.Id
+      Name: !Sub "${ProjectName}-cng-c7i4x"
+      IamInstanceProfileArn: !ImportValue
+        Fn::Sub: "${ProjectName}:InstanceProfileArn"
+      CustomLaunchTemplate:
+        TemplateId: !Ref ComputeLaunchTemplate
+        Version: !GetAtt ComputeLaunchTemplate.LatestVersionNumber
+      SubnetIds:
+        - !Select [0, !Split [",", !ImportValue { "Fn::Sub": "${ProjectName}:PrivateSubnetIds" } ] ]
+      InstanceConfigs:
+        - InstanceType: !Ref InstanceType
+      PurchaseOption: !Ref PurchaseOption
+      ScalingConfiguration:
+        MinInstanceCount: !Ref CngMinSize
+        MaxInstanceCount: !Ref CngMaxSize
+
+  # ---------------------------
+  # PCS Queues
+  # ---------------------------
+  LoginQueue:
+    Type: AWS::PCS::Queue
+    Properties:
+      ClusterId: !GetAtt PcsCluster.Id
+      Name: !Sub "${ProjectName}-login-queue"
+      ComputeNodeGroupConfigurations:
+        - ComputeNodeGroupId: !GetAtt LoginNodeGroup.Id
+
+  WorkQueue:
+    Type: AWS::PCS::Queue
+    Properties:
+      ClusterId: !GetAtt PcsCluster.Id
+      Name: !Sub "${ProjectName}-queue"
+      ComputeNodeGroupConfigurations:
+        - ComputeNodeGroupId: !GetAtt ComputeNodeGroup.Id

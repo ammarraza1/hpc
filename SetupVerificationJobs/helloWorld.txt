@@ -1,0 +1,12 @@
+10. Run Job
+JOBID=$(sbatch -p pcs-etl-queue \
+  -o /mnt/fsx/slurm/output/hello.%j.out \
+  -e /mnt/fsx/slurm/output/hello.%j.err \
+  --wrap="echo 'Hello World from Slurm'; hostname; date" | awk '{print $4}')
+
+echo "JobID=$JOBID"
+
+squeue -j "$JOBID"
+
+ls -l /mnt/fsx/slurm/output/hello.${JOBID}.*
+cat /mnt/fsx/slurm/output/hello.${JOBID}.out
